@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { build, plane, toShapes } from './kit'
 import { pictureMaterial, posterMaterial, propMaterial } from './print'
-import { END, ROOMS, room, within } from '../plan'
+import { END, ROOMS, room, share, within } from '../plan'
 import { story } from '../story'
 import letters from './lettering.json'
 
@@ -73,7 +73,7 @@ export function Room({ id, L, look, children }) {
 export function Letters({ word, ink, deep = 0.22, ...rest }) {
   const g = useModel((k) => {
     for (const s of toShapes(letters[word].s)) k.cut(s, deep, ink, [0, 0, deep / 2], undefined, 0)
-  })
+  }, [word])
   return <Prop of={g} {...rest} />
 }
 export const sizeOf = (word) => letters[word]
@@ -81,8 +81,24 @@ export const sizeOf = (word) => letters[word]
 // place a word so it fits a box: [centre x, top y, width]
 export function LettersIn({ word, ink, x, top, width, tall = 99, tilt = 0, stretch = 1 }) {
   const { w, h } = letters[word]
-  const s = Math.min(width / w, tall / h)
+  const s = Math.min(width / w, tall / (h * stretch))
   return <Letters word={word} ink={ink} position={[x, top - (h * s * stretch) / 2, 0.02]} rotation={[0, 0, tilt]} scale={[s, s * stretch, 1]} />
+}
+
+// Where a room's lettering and drawing go on a phone (null on wide screens, which are
+// laid out by hand). The drawing hangs in front of the wall, so it looks a little bigger
+// and further from the middle than it is: undo that here.
+//   box: [left, right, bottom, top] of the drawing at full size, over its whole animation
+export function onPhone(L, id, [x0, x1, y0, y1], opts) {
+  if (L.wide) return null
+  const z = 4, near = (L.dist - z) / L.dist
+  const p = share(L, id, id, { w: x1 - x0, h: y1 - y0 }, opts)
+  const s = p.s * near
+  return {
+    letters: { word: id + '_p', x: 0, top: p.top, width: p.width, tall: p.title, stretch: p.stretch },
+    position: [(-(x0 + x1) / 2) * s, p.mid * near - ((y0 + y1) / 2) * s, z],
+    scale: s, centre: [0, p.mid], mid: p.mid, h: p.h,
+  }
 }
 
 // a picture drawn with canvas, used as a printed surface

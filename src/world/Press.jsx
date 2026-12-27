@@ -6,7 +6,8 @@ import { END, blend, cameraAt, ease, placeCamera, room } from '../plan'
 import { rooms, waiting } from './parts'
 import { story, tellFrame } from '../story'
 
-const SHADOW = 1536
+// phones show a smaller patch of wall, so a smaller shadow map is just as sharp
+const SHADOW = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse) and (max-width: 1000px)').matches ? 1024 : 1536
 const tmp = new THREE.Vector3()
 
 export default function Press({ L }) {
