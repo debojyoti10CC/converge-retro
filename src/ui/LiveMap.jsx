@@ -26,7 +26,9 @@ export default function LiveMap() {
   const turn = useTurn()
   useEffect(() => {
     const flat = document.body.classList.contains('flat')
-    if (flat) setNear(true)
+    const plain = () => setNear(true)
+    if (flat) plain()
+    addEventListener('flat', plain)
     const r = room.ring, after = ROOMS[r.i + 1]
     let w = 0, h = 0
     const size = () => {
@@ -46,7 +48,7 @@ export default function LiveMap() {
       el.style.opacity = v
       el.style.transform = layOver(w, h, at)
     })
-    return () => { stop(); removeEventListener('resize', size) }
+    return () => { stop(); removeEventListener('resize', size); removeEventListener('flat', plain) }
   }, [turn])
   return (
     <div className="glue" ref={box}>
