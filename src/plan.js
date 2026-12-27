@@ -16,6 +16,7 @@
 //   yaw, pitch, roll   in radians
 import * as THREE from 'three'
 import PHOTO from './world/television.json'
+import letters from './world/lettering.json'
 
 export const ROOMS = [
   { id: 'tv', cell: [0, 0], stay: 0.3, tone: 'paper', wall: 'teal', hide: true, from: {}, to: {} },
@@ -58,11 +59,33 @@ export const roomAt = (q) => ROOMS.find((r) => q < r.out + (ROOMS[r.i + 1]?.go ?
 // ---- sizes that depend on the window ------------------------------------------------
 export const FOV = 28
 // the paper map on the contact poster: size, middle, and the margin round the live map
-export const paperMap = (L) => L.wide
-  ? { w: L.vw * 0.37, h: 8.5 * (L.vh / 12), x: L.vw * 0.16, y: -0.95, edge: 0.42 }
-  : { w: L.vw * 0.9, h: L.vh * 0.33, x: 0, y: -L.vh * 0.04, edge: 0.3 }
+export const paperMap = (L) => {
+  if (L.wide) return { w: L.vw * 0.37, h: 8.5 * (L.vh / 12), x: L.vw * 0.16, y: -0.95, edge: 0.42 }
+  const s = share(L, 'ring', 'ring', { w: 1, h: 0.94 }, { least: 0.3, most: 0.36 })
+  return { w: L.vw * 0.92, h: s.h, x: 0, y: s.mid, edge: 0.26, top: s.top, title: s.title, stretch: s.stretch }
+}
 
-export function measure(width, height) {
+// Phones. Each poster has a panel of text along its foot, as tall as its words need.
+// What is left above it is split between the lettering and the drawing, so the two
+// never land on each other whatever the size of the screen.
+//   box: the outline of the drawing at full size, { w, h }
+export function share(L, id, word, box, { least = 0.34, most = 0.47, sit = false } = {}) {
+  const top = L.vh / 2 - L.px(22), floor = -L.vh / 2 + L.panel(id)
+  const wide = L.vw * 0.88, { w, h } = letters[word + '_p']
+  let gap = L.px(14), foot = sit ? 0 : L.px(14)
+  const free = top - floor - gap - foot
+  // lettering may be pressed a little flatter to use more of the width
+  const titleMax = (wide * h) / w, artMax = (wide * box.h) / box.w
+  const title = Math.min(titleMax, Math.max(free * least, Math.min(free * most, free - artMax)))
+  const art = Math.min(artMax, free - title)
+  const spare = free - title - art // tall screens: let everything breathe
+  const start = top - spare * 0.3
+  const base = floor + foot + (sit ? 0 : spare * 0.35)
+  const stretch = Math.max(0.86, Math.min(1, title / titleMax))
+  return { top: start, title, stretch, width: wide, h: art, s: art / box.h, base, mid: base + art / 2 }
+}
+
+export function measure(width, height, panels = {}) {
   const aspect = width / height
   const wide = aspect > 1.05
   const vh = wide ? Math.max(12, 17.2 / aspect) : Math.max(19.6, 9.4 / aspect)
@@ -82,7 +105,14 @@ export function measure(width, height) {
   const seen = Math.min(ph, pw / aspect) * 0.965 // how much of the photograph fits the window
   const mid = [(photo.left + photo.right) / 2, (photo.top + photo.bottom) / 2]
   const tv = { a, b, z, r: photo.r * a, pw, ph, mid, photo: wide ? 'wide' : 'tall', near: (z + (seen / vh) * dist) / dist }
+  const px = (n) => (n * vh) / height
   return {
+    px,
+    panel: (id) => px(panels[id] ?? height * 0.35), // how far the text reaches up from the foot of the screen
+    // wide screens: how tall a title may be before it would touch the text below it
+    cap: (id, tall) => Math.min(tall, top + vh / 2 - px((panels[id] ?? 0) + 16)),
+    short: wide && height < 500, // a phone held sideways
+    safe: px(panels.safe ?? 0), // the strip a phone's own toolbar can cover
     tv, wide, aspect, vw, vh, W, H, top,
     trim: Math.min(1, top / 4.75),
     gutter: wide ? 0.34 : 0.26,
@@ -95,6 +125,18 @@ export function measure(width, height) {
   }
 }
 
+// the title poster on a phone: lettering, the two gold and red words, then the boombox
+export function heroOnPhone(L) {
+  const top = L.vh / 2 - L.px(26), floor = -L.vh / 2 + L.panel('hero') + L.px(18)
+  const free = top - floor
+  const { w, h } = letters.conv_t, wide = L.vw * 0.9
+  const title = Math.min((wide * h) / w, free * 0.42)
+  const row = Math.min(L.vw * 0.17, free * 0.15)
+  const under = top - title - row - L.px(14)
+  const box = Math.min(under - floor, L.vw * 0.66)
+  return { top, wide, title, squash: (title * w) / (wide * h), row: top - title - row * 0.5 - L.px(4), small: row, box, mid: (under + floor) / 2 }
+}
+
 // ---- the camera ---------------------------------------------------------------------
 export const ease = (t) => t * t * t * (t * (6 * t - 15) + 10)
 const mix = (a, b, t) => a + (b - a) * t
@@ -105,16 +147,25 @@ const pose = (r, k, L) => {
   let x = cx + (o.x || 0) * L.vw
   let y = cy + (o.y || 0) * L.vh
   let near = o.near ?? 1
+  let yaw = o.yaw || 0, pitch = o.pitch || 0
+  if (!L.wide) {
+    // a phone has no margin to spare, so the camera sits stiller
+    near = 1 + (near - 1) * 0.2
+    yaw *= 0.7
+    pitch *= 0.6
+  }
   if (r.id === 'about' && !L.wide) {
+    // the same poster, moved up to clear the longer text
+    const h = heroOnPhone(L)
+    near = k === 'from' ? 1 : 0.97
     x = cx
-    y = cy - 0.035 * L.vh
-    near = k === 'from' ? 1 : 0.96
+    y = cy + (h.top + h.mid - h.box / 2) / 2 - (near * L.panel('about')) / 2
   }
   if (r.pan && r.span[0] > 1) x = cx + (k === 'from' ? 1 : -1) * 0.5 * L.W
   if (r.pan && r.span[1] > 1) y = cy + (k === 'from' ? 1 : -1) * 0.5 * L.H
   if (r.id === 'tv') { near = L.tv.near * (k === 'from' ? 1.0 : 0.95); y = cy - (0.5 - L.tv.mid[1]) * L.tv.ph }
   if (r.far) near = L.wide ? 4.42 : 4.4
-  return { x, y, near, yaw: o.yaw || 0, pitch: o.pitch || 0, roll: o.roll || 0 }
+  return { x, y, near, yaw, pitch, roll: o.roll || 0 }
 }
 export const blend = (a, b, t) => {
   const o = Object.fromEntries(KEYS.map((k) => [k, mix(a[k], b[k], t)]))
@@ -128,7 +179,7 @@ export function cameraAt(q, L) {
   const r = ROOMS[i]
   if (q >= r.in || i === 0) {
     let u = Math.min(1, Math.max(0, (q - r.in) / r.stay))
-    if (r.pan) u = ease(Math.min(1, Math.max(0, (u - 0.1) / 0.8))) * 0.96 + u * 0.04 // rest a moment at each end of a long poster
+    if (r.pan) u = ease(Math.min(1, Math.max(0, (u - (L.wide ? 0.1 : 0.22)) / (L.wide ? 0.8 : 0.68)))) * 0.96 + u * 0.04 // rest a moment at each end of a long poster
     return blend(pose(r, 'from', L), pose(r, 'to', L), u)
   }
   const was = ROOMS[i - 1]

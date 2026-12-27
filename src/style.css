@@ -47,6 +47,7 @@ ol, ul { list-style: none; }
 .about h2 { font: 400 clamp(30px, 3.5vw, 58px)/1.02 var(--show); text-wrap: balance; }
 .about p { margin-top: 16px; font-size: clamp(17px, 1.35vw, 22px); max-width: 32em; }
 
+.pass { display: none; }
 .tickets { display: flex; gap: 14px; flex-wrap: wrap; }
 .ticket { --n: 7px; display: inline-block; text-decoration: none; color: var(--ink); background: var(--gold); font: 400 19px/1 var(--show); padding: 5px; white-space: nowrap;
   -webkit-mask: radial-gradient(circle var(--n) at 0 50%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--n) at 100% 50%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
@@ -66,9 +67,11 @@ ol, ul { list-style: none; }
 .days button b { display: block; font: 400 clamp(23px, 2.5vw, 40px)/1.05 var(--show); }
 .days button:hover { opacity: 1; }
 .days button[aria-selected='true'] { opacity: 1; border-color: var(--red); }
-/* room for eight rows, so the day tabs stay put when the list gets shorter */
-.show ol { min-height: calc(8 * (clamp(16px, 1.25vw, 21px) * 1.22 + 2 * clamp(6px, 1.05vh, 12px) + 2px) + 2px); }
-.show li { border-top: 2px solid rgb(247 232 200 / 0.34); animation: deal 0.34s calc(var(--i) * 26ms) both cubic-bezier(0.2, 0.8, 0.3, 1); }
+.deck { display: grid; }
+.deck ol { grid-area: 1 / 1; visibility: hidden; }
+.deck ol.on { visibility: inherit; }
+.show li { border-top: 2px solid rgb(247 232 200 / 0.34); }
+.on li { animation: deal 0.34s calc(var(--i) * 26ms) both cubic-bezier(0.2, 0.8, 0.3, 1); }
 .show li:last-child { border-bottom: 2px solid rgb(247 232 200 / 0.34); }
 .show li button { width: 100%; display: grid; grid-template-columns: 6.2em 1fr auto; gap: 14px; align-items: baseline; padding: clamp(6px, 1.05vh, 12px) 12px; font-size: clamp(16px, 1.25vw, 21px); line-height: 1.22; }
 .show time { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -86,7 +89,7 @@ ol, ul { list-style: none; }
 .ring .what { margin-top: 4px; }
 .ring .what b, .ring .what span { display: block; }
 .ring .what b { font-weight: 700; }
-.ring .tickets { margin-top: 12px; }
+.ring .tickets { margin-top: 12px; grid-column: 1; }
 .ring .ticket { font-size: 18px; }
 .ring .ticket span { padding: 9px 15px 10px; }
 .social { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-weight: 600; }
@@ -134,51 +137,79 @@ ol, ul { list-style: none; }
 .curtain i:nth-child(3) { background: #3f7fd6; --x: 30px; }
 @keyframes ink { from { transform: translate(var(--x), var(--y, 10px)); } to { transform: none; } }
 
-/* ---- small screens ---- */
+/* ---- phones and upright tablets ----
+   Every text panel sits on the foot of the screen. layout.js reads how tall each one is
+   and gives the lettering and the drawing the space that is left. */
 @media (max-aspect-ratio: 105/100) {
+  .stage { --safe: calc(100lvh - 100svh); --side: clamp(16px, 4.6vw, 56px); }
+  .ticket { font-size: 16px; --n: 6px; }
+  .ticket span { padding: 11px 14px 12px; }
+
   .map { display: none; }
-  .corner { top: 14px; right: 14px; bottom: auto; width: 116px; }
+  .corner { top: 14px; right: 14px; bottom: auto; width: 112px; }
   .stub { margin: 0; rotate: 3deg; }
-  .stub.away { transform: translateY(-70px); }
+  .stub.away { transform: translateY(-80px); }
   .stub .ticket { font-size: 17px; --n: 6px; }
-  .stub .ticket span { padding: 8px 6px 9px; }
-  .stage { --safe: calc(100lvh - 100svh); }
-  .event, .event.left, .event.right { left: 0; right: 0; width: auto; bottom: 0; padding: 16px 20px calc(20px + var(--safe)); grid-template-columns: 1fr; gap: 10px; background: color-mix(in srgb, var(--wall) 99%, transparent); border-top: 3px solid var(--ink); }
-  .when b { font-size: 29px; }
-  .event .when { font-size: 18px; }
-  .event .what { font-size: 17px; max-width: none; margin-top: 4px; }
-  .event dl { font-size: 16px; }
-  .event dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; }
+  .stub .ticket span { padding: 10px 6px 11px; }
+
+  .event, .event.left, .event.right, .about { left: 0; right: 0; width: auto; bottom: 0; padding: 13px var(--side) calc(14px + var(--safe)); background: color-mix(in srgb, var(--wall) 99%, transparent); border-top: 3px solid var(--ink); }
+  .event, .event.left, .event.right { display: block; }
+  .pass { display: block; }
+  .event > .pass { float: right; margin: 1px 0 6px 12px; }
+  .when b { font-size: 27px; }
+  .event .when { font-size: 17px; }
+  .event .what { font-size: 16px; line-height: 1.3; max-width: none; margin-top: 3px; }
+  .event h2.tail { font-size: 19px; margin-bottom: 3px; }
+  .event dl { clear: both; font-size: 15.5px; margin-top: 9px; }
+  .event dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top-width: 1.5px; }
+  .event dl > div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .event dt { white-space: nowrap; }
   .event dd { text-align: right; }
-  .event h2.tail { font-size: 21px; margin-bottom: 6px; }
-  .tv { bottom: calc(34px + var(--safe)); }
-  .hero { left: 20px; right: 20px; bottom: calc(26px + var(--safe)); display: grid; justify-content: stretch; gap: 14px; }
+
+  .tv { bottom: calc(30px + var(--safe)); }
+  .hero { left: var(--side); right: var(--side); bottom: calc(20px + var(--safe)); display: grid; justify-content: stretch; gap: 12px; }
+  .hero h1 { font-size: 16.5px; width: auto; max-width: none; }
+  .hero p { font-size: 16.5px; }
+  .hero .when b { font-size: 27px; margin-bottom: 4px; }
   .hero .tickets { flex-direction: row; align-items: center; gap: 10px; }
-  .hero .ticket { font-size: 17px; }
-  .hero .ticket span { padding: 11px 15px 12px; }
-  .hero h1 { font-size: 17px; width: auto; }
-  .hero .when b { font-size: 27px; }
-  .about { left: 20px; right: 20px; width: auto; bottom: calc(30px + var(--safe)); }
-  .about h2 { font-size: 34px; }
-  .about p { font-size: 17px; }
-  .show { left: 16px; right: 16px; width: auto; top: auto; bottom: calc(20px + var(--safe)); }
-  .show ol { min-height: 396px; }
-  .days { justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .days button { font-size: 15px; }
-  .days button b { font-size: 25px; }
-  .show li button { grid-template-columns: 5em 1fr auto; gap: 8px; padding: 8px 8px; font-size: 16px; }
-  .event.ring { grid-template-columns: 1.12fr 1fr; gap: 0 14px; }
-  .ring .number { font-size: 20px; line-height: 1.35; }
-  .ring .what { font-size: 15px; line-height: 1.3; }
-  .ring .mail { font-size: 15px; margin-top: 3px; }
-  .ring .tickets { margin-top: 9px; }
-  .ring .ticket { font-size: 17px; }
-  .social { gap: 2px 12px; margin-top: 7px; font-size: 15px; }
-  .credits { gap: 16px; }
-  .credits img { height: 36px; }
-  .credits img:first-child { height: 20px; }
-  .finale { bottom: calc(26px + var(--safe)); width: calc(100vw - 32px); padding: 16px 14px 10px; }
+  .about { background: color-mix(in srgb, var(--paper) 99%, transparent); padding-top: 16px; padding-bottom: calc(20px + var(--safe)); }
+  .about h2 { font-size: clamp(26px, 7.4vw, 44px); }
+  .about p { font-size: 16.5px; line-height: 1.38; margin-top: 9px; max-width: 40em; }
+
+  .show { left: calc(var(--side) - 8px); right: calc(var(--side) - 8px); width: auto; top: auto; bottom: calc(12px + var(--safe)); }
+  .days { justify-content: space-between; gap: 8px; margin: 0 8px 8px; }
+  .days button { font-size: 15px; padding-bottom: 4px; border-bottom-width: 4px; }
+  .days button b { font-size: clamp(21px, 6.1vw, 34px); }
+  .show li button { grid-template-columns: 4.9em 1fr auto; gap: 8px; padding: calc(6px + (8 - var(--rows)) * 2.2px) 8px; font-size: calc(15.5px + (8 - var(--rows)) * 0.45px); line-height: 1.2; }
+
+  .event.ring { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 12px; }
+  .ring .number { font-size: clamp(18px, 4.9vw, 30px); line-height: 36px; }
+  .ring .what { font-size: 15px; line-height: 1.28; margin-top: 0; }
+  .ring .mail { font-size: 15px; line-height: 34px; margin-top: 0; }
+  .ring .tickets { margin-top: 11px; grid-column: 1 / -1; gap: 10px; }
+  .social { gap: 0 14px; margin-top: 0; font-size: 15px; line-height: 34px; }
+
+  .finale { bottom: calc(18px + var(--safe)); width: calc(100vw - 28px); max-width: 520px; padding: 14px 12px 8px; font-size: 16px; line-height: 1.32; text-wrap: balance; }
+  .finale .tickets { gap: 10px; margin: 11px 0 3px; }
+  .credits { gap: 16px; margin-bottom: 10px; }
+  .credits img { height: 34px; }
+  .credits img:first-child { height: 19px; }
 }
+@media (max-aspect-ratio: 105/100) and (max-width: 374px) {
+  .ticket span { padding-inline: 11px; }
+  .event.ring { grid-template-columns: 1.1fr 1fr; gap: 0 8px; }
+  .ring .what, .ring .mail, .social { font-size: 14px; }
+}
+/* upright tablets have room for bigger words */
+@media (max-aspect-ratio: 105/100) and (min-width: 640px) {
+  .event .when, .event .what, .event dl, .hero h1, .hero p, .about p, .show li button, .ring .what, .ring .mail, .social, .finale { font-size: 20px; }
+  .when b, .hero .when b { font-size: 38px; }
+  .event h2.tail { font-size: 26px; }
+  .ticket, .stub .ticket { font-size: 20px; }
+  .corner { width: 138px; }
+}
+/* fingers cannot hover, so say it outright */
+@media (hover: none) { .glue button span { opacity: 1; } .glue button { padding-bottom: 26px; } }
 
 /* ---- no WebGL: the same words as a plain poster-coloured page ---- */
 .flat .track, .flat .corner, .flat .curtain { display: none; }
@@ -187,6 +218,8 @@ ol, ul { list-style: none; }
 .flat .cue.paper { background: var(--blue); }
 .flat .cue.ink { background: var(--gold); }
 .flat .cue .sr { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+.flat .deck { display: block; }
+.flat .deck ol { visibility: visible; margin-bottom: 24px; }
 .flat .glue { position: relative; visibility: visible; height: 360px; }
 .flat .cue h2 { font: 400 40px/1.05 var(--show); }
 
@@ -199,4 +232,52 @@ ol, ul { list-style: none; }
   .credits { margin-bottom: 8px; }
   .credits img { height: 36px; }
   .credits img:first-child { height: 21px; }
+}
+
+/* ---- a phone held sideways ---- */
+@media (max-height: 499px) and (min-aspect-ratio: 105/100) {
+  :root { --pad: max(20px, env(safe-area-inset-left)); }
+  .map { display: none; }
+  .corner { right: max(14px, env(safe-area-inset-right)); bottom: 12px; width: 104px; }
+  .stub { margin: 0; }
+  .stub .ticket { font-size: 16px; --n: 6px; }
+  .stub .ticket span { padding: 9px 5px 10px; }
+  .ticket { font-size: 15px; --n: 6px; }
+  .ticket span { padding: 9px 13px 10px; }
+  .when b { font-size: 22px; }
+  .event { bottom: 14px; width: 42vw; gap: 0 18px; }
+  .event.right { left: 51.5vw; width: calc(48.5vw - 136px); }
+  .event.left { width: 43vw; }
+  .event .when, .event .what { font-size: 14px; line-height: 1.25; margin-top: 2px; }
+  .event h2.tail { font-size: 16px; margin-bottom: 3px; }
+  .event dl { font-size: 13.5px; line-height: 1.18; }
+  .event dl > div { padding: 3px 0; border-top-width: 1.5px; }
+  .event dl > div:last-child { border-bottom-width: 1.5px; }
+  .tv { bottom: 12px; }
+  .hero { right: 20px; bottom: 10px; }
+  .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hero p { font-size: 14px; line-height: 1.22; white-space: nowrap; }
+  .hero .when b { font-size: 21px; margin-bottom: 1px; }
+  .hero .tickets { flex-direction: row; gap: 8px; width: auto; }
+  .about { left: 0; top: 0; bottom: 0; width: 47vw; padding: 12px 22px 12px var(--pad); display: grid; align-content: center; background: color-mix(in srgb, var(--paper) 99%, transparent); border-right: 3px solid var(--ink); }
+  .about h2 { font-size: 27px; }
+  .about p { font-size: 15px; line-height: 1.35; margin-top: 8px; }
+  .show { top: 12px; right: 132px; width: 48vw; }
+  .days { margin-bottom: 6px; gap: 18px; }
+  .days button { font-size: 13.5px; line-height: 1.2; padding-bottom: 3px; border-bottom-width: 3px; }
+  .days button b { font-size: 20px; }
+  .show li { border-top-width: 1px; }
+  .show li button { padding: 3px 8px; font-size: 13.5px; grid-template-columns: 5em 1fr auto; gap: 10px; }
+  .ring .number { font-size: 19px; }
+  .ring .mail { font-size: 14px; margin-top: 2px; }
+  .ring .tickets { margin-top: 7px; }
+  .ring .ticket { font-size: 15px; }
+  .ring .ticket span { padding: 8px 12px 9px; }
+  .social { font-size: 14px; margin-top: 4px; gap: 2px 12px; }
+  .finale { bottom: 10px; padding: 9px 22px 6px; font-size: 15px; }
+  .finale .tickets { margin: 7px 0 1px; }
+  .credits { margin-bottom: 5px; }
+  .credits img { height: 28px; }
+  .credits img:first-child { height: 16px; }
+  .again { font-size: 14px; padding: 4px; }
 }
