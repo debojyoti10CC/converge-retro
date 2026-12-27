@@ -9,6 +9,9 @@ const NAMES = { hero: 'CONVERGE', show: 'Showtimes', crew: 'The crew', flash: 'F
 const nameOf = (id) => events[id]?.name || NAMES[id]
 const rest = (id) => room[id].in + ({ hero: 0.25, show: 0.05, crew: 0.22, flash: 0.5, ring: 0.8 }[id] ?? 0.5)
 
+// phones: only these posters need the loose ticket, the others have one in their text
+const LOOSE = ['tv', 'show', 'crew', 'flash']
+
 function useHere() {
   const [here, set] = useState('tv')
   useEffect(() => onFrame((s) => { const id = roomAt(s.p).id; set((o) => (o === id ? o : id)) }), [])
@@ -45,8 +48,16 @@ function WallMap({ here }) {
 // It steps aside where the poster itself already has a Register ticket.
 export default function Nav() {
   const at = useHere()
+  const [tall, setTall] = useState(false), [panning, setPanning] = useState(false)
+  useEffect(() => {
+    const q = matchMedia('(max-aspect-ratio: 105/100)'), set = () => setTall(q.matches)
+    set(); q.addEventListener('change', set)
+    // on a phone it would cover faces while the long posters slide past
+    const stop = onFrame((s) => setPanning(['crew', 'flash'].some((id) => s.p > room[id].in + 0.35 && s.p < room[id].out + 0.4)))
+    return () => { q.removeEventListener('change', set); stop() }
+  }, [])
   const here = at === 'about' ? 'hero' : at
-  const away = at === 'hero' || at === 'come'
+  const away = at === 'hero' || at === 'come' || (tall && (panning || !LOOSE.includes(at)))
   return (
     <aside className="corner">
       <div className={`stub ${away ? 'away' : ''}`} inert={away}><Ticket href={site.register}>Register</Ticket></div>

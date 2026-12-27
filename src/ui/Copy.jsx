@@ -9,6 +9,9 @@ export const Ticket = ({ href, children, tone = 'gold', ...rest }) => (
   <a className={`ticket ${tone}`} href={href} target="_blank" rel="noopener noreferrer" {...rest}><span>{children}</span></a>
 )
 
+// phones: the Register ticket is part of each text panel, so it never sits on the lettering
+const Pass = ({ tone }) => <p className="pass"><Ticket href={site.register} tone={tone}>Register</Ticket></p>
+
 function Television() {
   return (
     <Cue id="tv" className="tv">
@@ -44,6 +47,7 @@ function Event({ id }) {
   const e = events[id]
   return (
     <Cue id={id} className={`event ${side[id]}`}>
+      <Pass tone={['gold', 'orange'].includes(room[id].wall) ? 'paper' : 'gold'} />
       <div>
         <h2 className={e.tail ? 'tail' : ''}><span className="sr">{e.name}: </span>{e.tail || <span className="sr">{e.group}</span>}</h2>
         <p className="when"><b>{e.day}</b>{e.time}</p>
@@ -73,20 +77,24 @@ function Showtimes() {
     const n = schedule[DAYS[d]].items.length
     goTo(r.in - 0.1 + ((d + (i + 0.4) / n / 1.12) / DAYS.length) * (r.stay + 0.1))
   }
-  const name = DAYS[day]
   return (
     <Cue id="show" className="show">
       <h2 className="sr">Showtimes: the full timetable</h2>
       <div className="days" role="tablist" aria-label="Pick a day">
         {DAYS.map((d, i) => <button key={d} role="tab" aria-selected={i === day} onClick={() => jump(i)}><b>{d}</b>{schedule[d].date}</button>)}
       </div>
-      <ol role="tabpanel" aria-label={name}>
-        {schedule[name].items.map(([h, t, what, where], i) => (
-          <li key={name + h + what} className={i === item ? 'now' : ''} style={{ '--i': i }}>
-            <button onClick={() => jump(day, i)}><time>{t}</time><span>{what}</span><em>{where}</em></button>
-          </li>
+      {/* all three days are laid out in the same place, so the panel never changes height */}
+      <div className="deck">
+        {DAYS.map((name, d) => (
+          <ol key={name} role="tabpanel" aria-label={name} className={d === day ? 'on' : ''} style={{ '--rows': schedule[name].items.length }} inert={d !== day}>
+            {schedule[name].items.map(([h, t, what, where], i) => (
+              <li key={h + what} className={d === day && i === item ? 'now' : ''} style={{ '--i': i }}>
+                <button onClick={() => jump(d, i)}><time>{t}</time><span>{what}</span><em>{where}</em></button>
+              </li>
+            ))}
+          </ol>
         ))}
-      </ol>
+      </div>
     </Cue>
   )
 }
@@ -114,13 +122,13 @@ function Ring() {
       <h2 className="sr">Find us, or give us a ring</h2>
       <div>
         <p className="what"><b>{site.venue}</b>{site.addressLines.map((l) => <span key={l}>{l}</span>)}<span>Metro: {site.metro}</span></p>
-        <p className="tickets"><Ticket href={`https://www.google.com/maps/dir/?api=1&destination=${place}`}>Get directions</Ticket></p>
       </div>
       <div>
         {site.phones.map((n) => <a key={n} className="number" href={`tel:${n.replace(/ /g, '')}`}>{n}</a>)}
         <a className="mail" href={`mailto:${site.email}`}>{site.email}</a>
         <p className="social">{site.social.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer">{n}</a>)}</p>
       </div>
+      <p className="tickets"><Ticket href={`https://www.google.com/maps/dir/?api=1&destination=${place}`}>Get directions</Ticket><span className="pass"><Ticket href={site.register}>Register</Ticket></span></p>
     </Cue>
   )
 }
