@@ -8,6 +8,7 @@
 
 - `src/content.js`      every word, date, link, phone number and name
 - `src/plan.js`         the wall: which poster sits where, and how the camera flies
+- `src/layout.js`       phones: reads how tall each text panel is, so lettering, drawings and text never overlap
 - `src/world/inks.js`   the ten ink colours
 - `src/world/print.js`  the print look (halftone, outlines, paper)
 - `src/world/props/`    the drawings: opening television, machines, carnival, crew, photos, phone
