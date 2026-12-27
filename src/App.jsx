@@ -7,7 +7,12 @@ import { END } from './plan'
 import { onFrame, story, unit } from './story'
 
 const canDraw = () => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } }
-const flatten = () => document.body.classList.add('flat')
+// no 3D: show the same words as a plain page, and undo anything the 3D version had hidden
+const flatten = () => {
+  document.body.classList.add('flat')
+  document.querySelectorAll('.cue, .cue [inert], .glue').forEach((el) => { el.inert = false })
+  dispatchEvent(new Event('flat'))
+}
 
 class Safe extends Component {
   state = { broken: false }
@@ -48,6 +53,17 @@ export default function App() {
     }
   }, [draw])
 
+  // Phones and busy laptops sometimes take the graphics chip away for a moment. three.js
+  // picks up where it was if it comes back; if it does not, fall back to the plain page.
+  useEffect(() => {
+    let wait
+    const lost = () => { clearTimeout(wait); wait = setTimeout(flatten, 5000) }
+    const back = () => clearTimeout(wait)
+    addEventListener('webglcontextlost', lost, true)
+    addEventListener('webglcontextrestored', back, true)
+    return () => { clearTimeout(wait); removeEventListener('webglcontextlost', lost, true); removeEventListener('webglcontextrestored', back, true) }
+  }, [])
+
   // the first print: three inks slide together into one picture
   useEffect(() => {
     let frames = 0, last = 0
@@ -64,6 +80,7 @@ export default function App() {
     <>
       <div className="track" aria-hidden="true" />
       <div className="stage">
+        <p className="plain">This is the plain version, because 3D is switched off in this browser right now. <button onClick={() => location.reload()}>Try the 3D version</button></p>
         {draw && ready && <Safe><World /></Safe>}
         <Copy />
       </div>
