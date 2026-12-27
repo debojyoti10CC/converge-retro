@@ -2,7 +2,7 @@
 // Codesprint: a home computer typing.   Tech Talk: a stage microphone.
 import { useRef } from 'react'
 import * as THREE from 'three'
-import { LettersIn, Prop, Room, Sheet, step, useModel, useSheet, useTick } from '../parts'
+import { LettersIn, Prop, onPhone, Room, Sheet, step, useModel, useSheet, useTick } from '../parts'
 import { events } from '../../content'
 import { INK } from '../inks'
 
@@ -52,6 +52,9 @@ function lever(k) {
   k.at([0, 2.4, 0.75], [PI / 2, 0, 0], () => k.turn([[0, 0.55], [0.2, 0.5], [0.27, 0.2], [0.2, -0.35], [0, -0.4]].reverse(), 'ink'))
 }
 
+// outlines for phones: left, right, bottom, top
+const BOX = { idea: [-4.1, 4.4, -1.1, 9.1], code: [-3.9, 5.1, -1.4, 6.4], talk: [-2.3, 2.3, -5.0, 4.0] }
+
 export function Idea({ L }) {
   const body = useModel(adder), arm = useModel(lever)
   const turn = useRef(), pull = useRef(), roll = useRef()
@@ -81,11 +84,11 @@ export function Idea({ L }) {
     turn.current.rotation.y = -0.62 + t * 0.34
     turn.current.position.y = sin(s.time * 0.9) * (s.calm ? 0 : 0.06)
   })
-  const w = L.wide
+  const P = onPhone(L, 'idea', BOX.idea, { sit: true })
   return (
-    <Room id="idea" L={L} look={{ a: 'blue', b: 'red', pattern: 'sun', amount: 4.6, centre: [L.vw * 0.24, 0.4], tallCentre: [0, -0.6] }}>
-      <LettersIn word="idea" ink="gold" x={w ? -L.vw * 0.235 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(9.6, L.vw * 0.46) : L.vw * 0.88} tall={w ? 5.7 * L.trim : 6} />
-      <group position={w ? [L.vw * 0.205, -3.35, 3.2] : [-0.1, -3.7, 4]} rotation={[0.3, 0, 0.03]} scale={w ? 0.86 * L.fit : 0.7}>
+    <Room id="idea" L={L} look={{ a: 'blue', b: 'red', pattern: 'sun', amount: 4.6, centre: [L.vw * 0.24, 0.4], tallCentre: P?.centre }}>
+      <LettersIn word="idea" ink="gold" {...(P ? P.letters : { x: -L.vw * 0.235, top: L.top, width: min(9.6, L.vw * 0.43), tall: L.cap('idea', 5.7 * L.trim) })} />
+      <group name="art:idea" position={P ? P.position : [L.vw * 0.205, -3.35, 3.2]} rotation={[0.3, 0, 0.03]} scale={P ? P.scale : 0.86 * L.fit}>
         <group ref={turn}>
           <Prop of={body} />
           <group ref={pull} position={[3.25, 1.75, -1.1]} rotation={[0, 0, 0]}><group rotation={[0, PI / 2, 0]}><Prop of={arm} /></group></group>
@@ -151,11 +154,11 @@ export function Code({ L }) {
     turn.current.rotation.y = 0.55 - t * 0.38
     bob.current.position.y = s.calm ? 0 : sin(s.time * 0.8) * 0.05
   })
-  const w = L.wide
+  const P = onPhone(L, 'code', BOX.code, { sit: true })
   return (
     <Room id="code" L={L} look={{ a: 'red', b: 'red' }}>
-      <LettersIn word="code" ink="blue" x={w ? L.vw * 0.225 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(9.8, L.vw * 0.47) : L.vw * 0.88} tall={w ? 5.9 * L.trim : 6} />
-      <group position={w ? [-L.vw * 0.225, -2.85, 3.0] : [0, -2.9, 3.4]} rotation={[0.24, 0, -0.03]} scale={w ? 0.86 * L.fit : 0.72}>
+      <LettersIn word="code" ink="blue" {...(P ? P.letters : { x: L.vw * 0.225, top: L.top, width: min(9.8, L.vw * 0.44), tall: L.cap('code', 5.9 * L.trim) })} />
+      <group name="art:code" position={P ? P.position : [-L.vw * 0.225, -2.85, 3.0]} rotation={[0.24, 0, -0.03]} scale={P ? P.scale : 0.86 * L.fit}>
         <group ref={turn}>
           <group ref={bob}>
             <Prop of={pc} />
@@ -214,11 +217,11 @@ export function Talk({ L }) {
     swing.current.rotation.z = 0.16 + (s.calm ? 0 : sin(s.time * 1.1) * 0.05) - t * 0.2
     all.current.rotation.y = -0.5 + t * 0.8
   })
-  const w = L.wide
+  const P = onPhone(L, 'talk', BOX.talk, { sit: true })
   return (
-    <Room id="talk" L={L} look={{ a: 'sky', b: 'paper', pattern: 'rings', amount: 2.1, go: 0.22, centre: [L.vw * 0.21, 1.1], tallCentre: [0, -0.4] }}>
-      <LettersIn word="talk" ink="red" x={w ? -L.vw * 0.235 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(8.7, L.vw * 0.44) : L.vw * 0.8} tall={w ? 5.9 * L.trim : 5.6} />
-      <group position={w ? [L.vw * 0.21, -0.35, 3.2] : [0, -0.9, 4]} rotation={[0.1, 0, 0.05]} scale={w ? 1.06 * L.fit : 0.84}>
+    <Room id="talk" L={L} look={{ a: 'sky', b: 'paper', pattern: 'rings', amount: 2.1, go: 0.22, centre: [L.vw * 0.21, 1.1], tallCentre: P?.centre }}>
+      <LettersIn word="talk" ink="red" {...(P ? P.letters : { x: -L.vw * 0.235, top: L.top, width: min(8.7, L.vw * 0.44), tall: L.cap('talk', 5.9 * L.trim) })} />
+      <group name="art:talk" position={P ? P.position : [L.vw * 0.21, -0.35, 3.2]} rotation={[0.1, 0, 0.05]} scale={P ? P.scale : 1.06 * L.fit}>
         <group ref={all}>
           <Prop of={stand} position={[0, -1.1, 0]} />
           <group ref={swing} position={[0, -1.1, 0]}><Prop of={head} position={[0, 2.6, 0]} /></group>

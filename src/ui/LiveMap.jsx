@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { site } from '../content'
 import { onFrame } from '../story'
-import { ROOMS, measure, paperMap, room } from '../plan'
+import { layoutFor, useTurn } from '../layout'
+import { ROOMS, paperMap, room } from '../plan'
 
 const soft = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 
@@ -22,13 +23,14 @@ export default function LiveMap() {
   const box = useRef()
   const [near, setNear] = useState(false)
   const [live, setLive] = useState(false)
+  const turn = useTurn()
   useEffect(() => {
     const flat = document.body.classList.contains('flat')
     if (flat) setNear(true)
     const r = room.ring, after = ROOMS[r.i + 1]
     let w = 0, h = 0
     const size = () => {
-      const s = document.querySelector('.stage'), L = measure(s.clientWidth, s.clientHeight), M = paperMap(L), px = s.clientHeight / L.vh
+      const s = document.querySelector('.stage'), L = layoutFor(s.clientWidth, s.clientHeight), M = paperMap(L), px = s.clientHeight / L.vh
       w = Math.round((M.w - M.edge * 2) * px); h = Math.round((M.h - M.edge * 2) * px)
       box.current.style.width = w + 'px'; box.current.style.height = h + 'px'
     }
@@ -45,7 +47,7 @@ export default function LiveMap() {
       el.style.transform = layOver(w, h, at)
     })
     return () => { stop(); removeEventListener('resize', size) }
-  }, [])
+  }, [turn])
   return (
     <div className="glue" ref={box}>
       {near && <iframe title={`Map: ${site.venue}, ${site.address}`} src={`https://maps.google.com/maps?cid=${site.mapId}&z=16&hl=en&output=embed`} referrerPolicy="no-referrer-when-downgrade" allowFullScreen />}

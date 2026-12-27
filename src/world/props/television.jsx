@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { Prop, Room, sizeOf, useModel } from '../parts'
 import { toShapes } from '../kit'
 import { posterMaterial, pressMaterial } from '../print'
+import { heroOnPhone } from '../../plan'
 import { story } from '../../story'
 import letters from '../lettering.json'
 
@@ -35,7 +36,7 @@ function Sticker({ word, ink, fat = 0.2, group, ...rest }) {
   const g = useModel((k) => {
     for (const s of toShapes(letters[word].s)) k.cut(s, 0.3 + fat * 0.6, 'ink', [0, 0, 0.1], undefined, fat)
     for (const s of toShapes(letters[word].s)) k.cut(s, 0.2, ink, [0, 0, 0.42], undefined, 0)
-  })
+  }, [word, fat])
   return <group ref={group} {...rest}><Prop of={g} /></group>
 }
 
@@ -122,6 +123,7 @@ export default function Television({ L }) {
   const pl = useModel(pill('blue', 'IEM GURUKUL')), pr = useModel(pill('red', 'KOLKATA'))
   const fa = useModel(facts), st = useModel(starts)
   const sheet = useMemo(() => posterMaterial({ a: 'paper', b: 'paper' }), [])
+  const P = useMemo(() => (wide ? null : heroOnPhone(L)), [L])
   const last = useRef(1), r = {}
   for (const n of ['title', 'slim', 'days', 'year', 'burst', 'box', 'c1', 'c2', 'r1', 'r2', 'needle', 'eq', 'extra', 'spare', 'sway']) r[n] = useRef()
   useEffect(() => r.spare.current.layers.set(1), [])
@@ -141,13 +143,16 @@ export default function Television({ L }) {
     const tw = sizeOf('conv')
     const inW = wide ? min(L.vw * 0.84, (tw.w / tw.h) * 4.75 * L.trim) : L.vw * 1.5
     put(r.title, [0, H * 0.91 - (tw.h * (W * 1.84)) / tw.w / 2, 0.1, (W * 1.84) / tw.w], [0, L.top - (tw.h * inW) / tw.w / 2 - 0.05, 0.1, inW / tw.w])
-    const sl = sizeOf('conv_t'), sw = (L.vw * 0.86) / sl.w
-    put(r.slim, [0, H * 0.4, 0.1, sw * 1.6], [0, L.vh / 2 - 2.2 - (sl.h * sw) / 2, 0.1, sw])
+    if (P) {
+      const sw = P.wide / sizeOf('conv_t').w
+      put(r.slim, [0, H * 0.4, 0.1, sw * 1.6], [0, P.top - P.title / 2, 0.1, sw])
+      r.slim.current.scale.y *= P.squash
+    }
     const row = H * 0.13, small = W * 0.6
-    put(r.days, [-W * 0.62, row, 0.1, small / 6], wide ? [-L.vw * 0.355, -1.75, 0.1, min(0.95, (L.vw * 0.2) / 6)] : [-L.vw * 0.25, L.vh * 0.062, 0.1, (L.vw * 0.42) / 6])
-    put(r.year, [W * 0.62, row, 0.1, small / 5.4], wide ? [L.vw * 0.355, -1.75, 0.1, min(1, (L.vw * 0.2) / 5.4)] : [L.vw * 0.25, L.vh * 0.062, 0.1, (L.vw * 0.4) / 5.4])
-    put(r.burst, [0, -H * 0.36, 0, W / 9.6], wide ? [0, -2.1, 0, min(0.95, L.vw / 26)] : [0, -L.vh * 0.08, 0, 0.45])
-    put(r.box, [0, at(-b * 0.45, 3.4), 3.4, (at(a, 3.4) * 0.86) / 9.8], wide ? [0, -2.7, 3.4, min(0.84, L.vw * 0.0325)] : [0, -L.vh * 0.088, 2.2, 0.62])
+    put(r.days, [-W * 0.62, row, 0.1, small / 6], wide ? [-L.vw * 0.355, -1.75, 0.1, min(0.95, (L.vw * 0.2) / 6)] : [-L.vw * 0.235, P.row, 0.1, P.small / 2.2])
+    put(r.year, [W * 0.62, row, 0.1, small / 5.4], wide ? [L.vw * 0.355, -1.75, 0.1, min(1, (L.vw * 0.2) / 5.4)] : [L.vw * 0.235, P.row, 0.1, P.small / 2.3])
+    put(r.burst, [0, -H * 0.36, 0, W / 9.6], wide ? [0, -2.1, 0, min(0.95, L.vw / 26)] : [-L.vw * 0.03, P.mid - P.box * 0.08, 0, P.box / 15])
+    put(r.box, [0, at(-b * 0.45, 3.4), 3.4, (at(a, 3.4) * 0.86) / 9.8], wide ? [0, -2.7, 3.4, min(0.84, L.vw * 0.0325)] : [-L.vw * 0.05, (P.mid - P.box * 0.1) * 0.944, 2.2, Math.min((L.vw * 0.8) / 9.8, P.box / 9) * 0.944])
     const beat = Math.pow(0.5 + 0.5 * sin(t * 7.4), 3)
     r.sway.current.rotation.set(0.1 + (1 - k) * 0.04, -0.2 + sin(t * 0.6) * 0.07 + (s.p > 1.75 ? min(1, (s.p - 1.75) / 2) * 0.34 : 0), -0.075 + sin(t * 3.7) * 0.012)
     r.sway.current.position.y = beat * 0.07
@@ -169,9 +174,9 @@ export default function Television({ L }) {
       <mesh ref={r.spare} material={sheet} scale={[L.vw * 4, L.vh * 4, 1]} position={[0, 0, -0.06]}><planeGeometry /></mesh>
       <group ref={r.burst}><Prop of={burst} /></group>
       <Sticker word="conv" ink="blue" fat={0.24} group={r.title} />
-      <Sticker word="conv_t" ink="blue" fat={0.17} group={r.slim} />
-      <Sticker word="days" ink="gold" fat={0.17} group={r.days} />
-      <Sticker word="year" ink="red" fat={0.17} group={r.year} />
+      <Sticker word="conv_t" ink="blue" fat={0.1} group={r.slim} />
+      <Sticker word={wide ? 'days' : 'days_p'} ink="gold" fat={wide ? 0.17 : 0.1} group={r.days} />
+      <Sticker word={wide ? 'year' : 'year_p'} ink="red" fat={wide ? 0.17 : 0.1} group={r.year} />
       <group ref={r.extra}>
         <group position={[-W * 0.665, -H * 0.17, 0.4]} scale={pw(W * 0.5)}><Prop of={pl} /></group>
         <group position={[W * 0.665, -H * 0.17, 0.4]} scale={pw(W * 0.5)}><Prop of={pr} /></group>

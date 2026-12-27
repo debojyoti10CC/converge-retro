@@ -1,7 +1,7 @@
 // The Games Carnival, Mindscape Mayhem, Got Talent, Creator
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { LettersIn, Prop, Room, step, useModel, useTick } from '../parts'
+import { LettersIn, Prop, onPhone, Room, step, useModel, useTick } from '../parts'
 import { build } from '../kit'
 
 const { PI, sin, cos, min, max, floor, abs } = Math
@@ -55,6 +55,9 @@ const balloon = (ink) => (k) => {
   k.turn([[0, 1.0], [0.36, 0.93], [0.68, 0.62], [0.78, 0.2], [0.66, -0.25], [0.34, -0.72], [0.07, -0.98], [0.12, -1.1], [0, -1.1]].reverse(), ink)
   k.tube([[0, -1.1, 0], [0.12, -1.8, 0], [-0.1, -2.5, 0], [0.05, -3.2, 0]], 0.025, 'ink', 20)
 }
+// outlines for phones: left, right, bottom, top
+const BOX = { games: [-5.4, 6.2, -0.2, 9.3], mind: [-2.8, 2.8, -2.8, 2.8], talent: [-4.6, 4.3, -2.2, 7.5], creator: [-4.0, 4.9, -5.5, 4.5] }
+
 export function Games({ L }) {
   const st = useModel(striker), ml = useModel(mallet), tent = useModel((k) => bigTop(k, 2.6, 2.3, 1.9, 'red', 'paper', 18))
   const puck = useModel((k) => k.box([0.7, 0.36, 0.34], 'red', undefined, undefined, 0.1))
@@ -71,14 +74,14 @@ export function Games({ L }) {
       b.rotation.z = sin(s.time * 0.8 + i * 2) * 0.1
     })
   })
-  const w = L.wide
+  const P = onPhone(L, 'games', BOX.games, { sit: true })
   return (
-    <Room id="games" L={L} look={{ a: 'gold', b: 'orange', c: 'gold', pattern: 'rays', amount: 11, spin: -0.02, centre: [L.vw * 0.22, -5], tallCentre: [0, -9] }}>
-      <LettersIn word="games" ink="red" x={w ? L.vw * 0.215 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(10.4, L.vw * 0.5) : L.vw * 0.9} tall={w ? 5.9 * L.trim : 6} />
-      <group ref={air} position={w ? [-L.vw * 0.33, 0, 1.4] : [L.vw * 0.3, 0, 1.4]}>
+    <Room id="games" L={L} look={{ a: 'gold', b: 'orange', c: 'gold', pattern: 'rays', amount: 11, spin: -0.02, centre: [L.vw * 0.22, -5], tallCentre: P?.centre }}>
+      <LettersIn word="games" ink="red" {...(P ? P.letters : { x: L.vw * 0.215, top: L.top, width: min(10.4, L.vw * 0.47), tall: L.cap('games', 5.9 * L.trim) })} />
+      <group ref={air} visible={!P} position={[-L.vw * 0.33, 0, 1.4]}>
         <Prop of={b1} position={[-1.6, 0, 0]} scale={0.8} /><Prop of={b2} position={[2.5, 0, 0.4]} scale={0.7} /><Prop of={b3} position={[-2.7, 0, 0.6]} scale={0.6} />
       </group>
-      <group position={w ? [-L.vw * 0.245, -4.15, 3.2] : [-0.5, -3.75, 4]} rotation={[0.16, 0.34, 0]} scale={w ? 0.86 * L.fit : 0.7}>
+      <group name="art:games" position={P ? P.position : [-L.vw * 0.245, -4.15, 3.2]} rotation={[0.16, 0.34, 0]} scale={P ? P.scale : 0.86 * L.fit}>
         <group position={[-2.1, 0, -1.6]} ref={spin}><Prop of={tent} /></group>
         <group position={[1.55, 0, 0.2]}>
           <Prop of={st} />
@@ -133,11 +136,11 @@ export function Mind({ L }) {
     all.current.rotation.set(0.52 + t * 0.12, -0.75 + t * 1.0, 0.1)
     all.current.position.y = s.calm ? 0 : sin(s.time * 0.9) * 0.1
   })
-  const w = L.wide
+  const P = onPhone(L, 'mind', BOX.mind)
   return (
     <Room id="mind" L={L} look={{ a: 'paper', b: 'pink', pattern: 'check', amount: 3.4, centre: [0.4, 0.2] }}>
-      <LettersIn word="mind" ink="blue" x={w ? -L.vw * 0.225 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(10.4, L.vw * 0.49) : L.vw * 0.9} tall={w ? 5.7 * L.trim : 6} />
-      <group position={w ? [L.vw * 0.225, 0.0, 3.6] : [0, -0.8, 4]} scale={w ? 1.24 * L.fit : 1.05}>
+      <LettersIn word="mind" ink="blue" {...(P ? P.letters : { x: -L.vw * 0.225, top: L.top, width: min(10.4, L.vw * 0.46), tall: L.cap('mind', 5.7 * L.trim) })} />
+      <group name="art:mind" position={P ? P.position : [L.vw * 0.225, 0.0, 3.6]} scale={P ? P.scale : 1.24 * L.fit}>
         <group ref={all}>
           <group ref={parts}>{cubies.map((c, i) => <Prop key={i} of={c.geo} matrixAutoUpdate={false} />)}</group>
         </group>
@@ -189,11 +192,11 @@ export function Talent({ L }) {
     plate.current.rotation.y = -(s.calm ? 0 : s.time * 1.6) - t * 5
     all.current.rotation.y = 0.55 - t * 0.35
   })
-  const w = L.wide
+  const P = onPhone(L, 'talent', BOX.talent, { sit: true })
   return (
-    <Room id="talent" L={L} look={{ a: 'maroon', b: 'orange', c: 'paper', pattern: 'stripes', amount: 0.62, centre: w ? [-L.vw * 0.085, 1.5] : [L.vw * 0.2, 1.0] }}>
-      <LettersIn word="talent" ink="paper" x={w ? L.vw * 0.235 : 0} top={w ? L.top : L.vh / 2 - 1.8} width={w ? min(8.0, L.vw * 0.4) : L.vw * 0.74} tall={w ? 6.6 * L.trim : 6.2} />
-      <group position={w ? [-L.vw * 0.235, -1.75, 3.4] : [0, -2.5, 4]} rotation={[0.52, 0, 0]} scale={w ? 0.86 * L.fit : 0.7}>
+    <Room id="talent" L={L} look={{ a: 'maroon', b: 'orange', c: 'paper', pattern: 'stripes', amount: 0.62, centre: P ? [L.vw * 0.2, P.mid + 2] : [-L.vw * 0.085, 1.5] }}>
+      <LettersIn word="talent" ink="paper" {...(P ? P.letters : { x: L.vw * 0.235, top: L.top, width: min(8.0, L.vw * 0.4), tall: L.cap('talent', 6.6 * L.trim) })} />
+      <group name="art:talent" position={P ? P.position : [-L.vw * 0.235, -1.75, 3.4]} rotation={[0.52, 0, 0]} scale={P ? P.scale : 0.86 * L.fit}>
         <group ref={all}>
           <Prop of={a} />
           <group ref={top} position={[0, 0.85, -2.5]}><Prop of={b} /></group>
@@ -261,11 +264,11 @@ export function Creator({ L }) {
     s1.current.rotation.z = -q; s2.current.rotation.z = -q * 1.3; cr.current.rotation.z = -q * 1.5
     all.current.rotation.y = 0.66 - t * 0.5
   })
-  const w = L.wide
+  const P = onPhone(L, 'creator', BOX.creator, { sit: true })
   return (
-    <Room id="creator" L={L} look={{ a: 'red', b: 'gold', pattern: 'sun', amount: 4.3, centre: [L.vw * 0.21, 0.7], tallCentre: [0, -0.4] }}>
-      <LettersIn word="creator" ink="paper" x={w ? -L.vw * 0.235 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(9.8, L.vw * 0.46) : L.vw * 0.9} tall={w ? 5.8 * L.trim : 6} />
-      <group position={w ? [L.vw * 0.2, -0.05, 3.4] : [-0.2, -0.75, 4]} rotation={[0.14, 0, 0.02]} scale={w ? 0.86 * L.fit : 0.66}>
+    <Room id="creator" L={L} look={{ a: 'red', b: 'gold', pattern: 'sun', amount: 4.3, centre: [L.vw * 0.21, 0.7], tallCentre: P?.centre }}>
+      <LettersIn word="creator" ink="paper" {...(P ? P.letters : { x: -L.vw * 0.235, top: L.top, width: min(9.8, L.vw * 0.43), tall: L.cap('creator', 5.8 * L.trim) })} />
+      <group name="art:creator" position={P ? P.position : [L.vw * 0.2, -0.05, 3.4]} rotation={[0.14, 0, 0.02]} scale={P ? P.scale : 0.86 * L.fit}>
         <group ref={all}>
           <Prop of={a} />
           <group ref={s1} position={[-0.95, 2.85, 0]}><Prop of={r1} /></group>

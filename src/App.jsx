@@ -2,6 +2,7 @@ import { Component, useEffect, useRef, useState } from 'react'
 import Copy from './ui/Copy'
 import Nav from './ui/Nav'
 import World from './world/World'
+import { readPanels } from './layout'
 import { END } from './plan'
 import { onFrame, story, unit } from './story'
 
@@ -23,7 +24,7 @@ export default function App() {
   useEffect(() => {
     if (!draw) return flatten()
     // lettering on the props is drawn with these fonts, so wait for them
-    Promise.all(['60px Caprasimo', '600 40px "Jost Variable"'].map((f) => document.fonts.load(f))).finally(() => setReady(true))
+    Promise.all(['60px Caprasimo', '600 40px "Jost Variable"'].map((f) => document.fonts.load(f))).finally(() => { readPanels(); setReady(true) })
 
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const setCalm = () => { story.calm = calm.matches }
@@ -31,7 +32,7 @@ export default function App() {
     const move = (e) => { if (e.pointerType === 'mouse') { story.mx = (e.clientX / innerWidth) * 2 - 1; story.my = (e.clientY / innerHeight) * 2 - 1 } }
     // any scroll during a menu jump hands control straight back
     const take = () => { if (story.leap) story.leap = null }
-    const size = () => { document.documentElement.style.setProperty('--track', `${END * unit()}px`); scroll() }
+    const size = () => { document.documentElement.style.setProperty('--track', `${END * unit()}px`); readPanels(); scroll() }
     setCalm(); size()
     story.p = story.want
     calm.addEventListener('change', setCalm)

@@ -7,14 +7,15 @@ import { Code, Idea, Talk } from './props/technical'
 import { Creator, Games, Mind, Talent } from './props/fun'
 import { Agentic, Core, Show } from './props/workshops'
 import { Crew, Finale, Flash, Ring } from './props/people'
-import { measure } from '../plan'
+import { layoutFor, useTurn } from '../layout'
 import { INK } from './inks'
 
 THREE.ColorManagement.enabled = false
 
 function Wall() {
   const { width, height } = useThree((s) => s.size)
-  const L = useMemo(() => measure(width, height), [width, height])
+  const turn = useTurn()
+  const L = useMemo(() => layoutFor(width, height), [width, height, turn])
   return (
     <group>
       <Press L={L} />

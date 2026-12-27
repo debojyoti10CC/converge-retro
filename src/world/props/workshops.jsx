@@ -1,8 +1,8 @@
 // Agentic AI: a wind-up tin robot.   Core and Cortex: a cassette, side A backend, side B AI.
 // Showtimes: an alarm clock that follows the timetable.
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { LettersIn, Prop, Room, step, useModel, useTick } from '../parts'
+import { LettersIn, Prop, onPhone, Room, sizeOf, step, useModel, useTick } from '../parts'
 
 const { PI, sin, cos, min } = Math
 
@@ -53,6 +53,9 @@ function windKey(k) {
   k.disc(0.16, 1.1, 'gold', [0, 0, 0], 20)
   for (const s of [-1, 1]) k.ring(0.42, 0.13, 'gold', [s * 0.52, 0, -0.5], undefined, 32)
 }
+// outlines for phones: left, right, bottom, top
+const BOX = { agentic: [-3.5, 3.5, -4.1, 4.5], core: [-4.7, 4.7, -3.5, 3.5] }
+
 export function Agentic({ L }) {
   const a = useModel(torso), b = useModel(head), c = useModel(armPart), d = useModel(leg), e = useModel(windKey)
   const all = useRef(), hd = useRef(), a1 = useRef(), a2 = useRef(), l1 = useRef(), l2 = useRef(), key = useRef()
@@ -65,11 +68,11 @@ export function Agentic({ L }) {
     hd.current.rotation.y = sin(q * 0.4) * 0.35
     key.current.rotation.z = q * 0.6
   })
-  const w = L.wide
+  const P = onPhone(L, 'agentic', BOX.agentic, { sit: true })
   return (
-    <Room id="agentic" L={L} look={{ a: 'sky', b: 'paper', c: 'sky', pattern: 'rays', amount: 9, spin: 0.012, centre: [-L.vw * 0.22, -0.4], tallCentre: [0, -2] }}>
-      <LettersIn word="agentic" ink="blue" x={w ? L.vw * 0.225 : 0} top={w ? L.top : L.vh / 2 - 1.8} width={w ? min(7.9, L.vw * 0.4) : L.vw * 0.7} tall={w ? 6.1 * L.trim : 5.6} />
-      <group position={w ? [-L.vw * 0.215, -0.35, 3.4] : [0, -1.45, 4]} rotation={[0.12, 0, 0]} scale={w ? 0.94 * L.fit : 0.72}>
+    <Room id="agentic" L={L} look={{ a: 'sky', b: 'paper', c: 'sky', pattern: 'rays', amount: 9, spin: 0.012, centre: [-L.vw * 0.22, -0.4], tallCentre: P?.centre }}>
+      <LettersIn word="agentic" ink="blue" {...(P ? P.letters : { x: L.vw * 0.225, top: L.top, width: min(7.9, L.vw * 0.4), tall: L.cap('agentic', 6.1 * L.trim) })} />
+      <group name="art:agentic" position={P ? P.position : [-L.vw * 0.215, -0.35, 3.4]} rotation={[0.12, 0, 0]} scale={P ? P.scale : 0.94 * L.fit}>
         <group ref={all}>
           <Prop of={a} />
           <group ref={hd} position={[0, 1.75, 0]}><Prop of={b} /></group>
@@ -135,11 +138,11 @@ export function Core({ L }) {
     flip.current.rotation.y = 0.42 - t * 0.3 + step(t, 0.52, 0.74) * PI
     flip.current.rotation.x = sin(s.time * 0.7) * (s.calm ? 0 : 0.03)
   })
-  const w = L.wide
+  const P = onPhone(L, 'core', BOX.core)
   return (
-    <Room id="core" L={L} look={{ a: 'orange', b: 'gold', pattern: 'rings', amount: 2.6, go: 0.12, centre: [L.vw * 0.21, 0], tallCentre: [0, -1.5] }}>
-      <LettersIn word="core" ink="maroon" x={w ? -L.vw * 0.235 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(9.4, L.vw * 0.46) : L.vw * 0.88} tall={w ? 5.7 * L.trim : 6} />
-      <group position={w ? [L.vw * 0.215, -0.1, 3.6] : [0, -0.9, 4]} rotation={[0.1, 0, 0.16]} scale={w ? 0.93 * L.fit : 0.8}>
+    <Room id="core" L={L} look={{ a: 'orange', b: 'gold', pattern: 'rings', amount: 2.6, go: 0.12, centre: [L.vw * 0.21, 0], tallCentre: P?.centre }}>
+      <LettersIn word="core" ink="maroon" {...(P ? P.letters : { x: -L.vw * 0.235, top: L.top, width: min(9.4, L.vw * 0.43), tall: L.cap('core', 5.7 * L.trim) })} />
+      <group name="art:core" position={P ? P.position : [L.vw * 0.215, -0.1, 3.6]} rotation={[0.1, 0, 0.16]} scale={P ? P.scale : 0.93 * L.fit}>
         <group ref={flip}>
           <Prop of={a} />
           <group ref={s1} position={[-1.75, 0.15, 0]}><Prop of={b} /></group>
@@ -184,11 +187,20 @@ export function Show({ L }) {
     all.current.rotation.z = -0.1 + (on ? sin(s.time * 60) * 0.015 : 0)
     all.current.rotation.y = 0.42 - t * 0.22
   })
-  const w = L.wide
+  // phones: the title on the left, the clock on the right under the Register ticket
+  const P = useMemo(() => {
+    if (L.wide) return null
+    const top = L.vh / 2 - L.px(18), floor = -L.vh / 2 + L.panel('show') + L.px(14), side = L.vw / 2 - L.px(18)
+    const free = top - floor, { w, h } = sizeOf('show_p'), width = L.vw * 0.56, tall = Math.min((width * h) / w, free)
+    const under = L.px(58), size = Math.min(L.vw * 0.3, (free - under) * 0.76), near = (L.dist - 3) / L.dist, s = (size / 5.8) * near
+    const both = Math.max(tall, under + size / 0.76), drop = (free - both) * 0.45, mid = top - drop - both / 2
+    const lx = -side + Math.min(width, (tall * w) / h) / 2
+    return { letters: { word: 'show_p', x: lx, top: top - drop - (both - tall) / 2, width, tall }, position: [(side - size / 2) * near, (mid - under / 2) * near - 0.35 * s, 3], scale: s }
+  }, [L])
   return (
     <Room id="show" L={L} look={{ a: 'blue', b: 'blue' }}>
-      <LettersIn word="show" ink="gold" x={w ? -L.vw * 0.3 : -L.vw * 0.13} top={w ? L.top : L.vh / 2 - 1.8} width={w ? min(7.4, L.vw * 0.32) : L.vw * 0.62} tall={w ? 4.4 * L.trim : 9} />
-      <group position={w ? [-L.vw * 0.285, -2.62, 3.0] : [L.vw * 0.27, L.vh / 2 - 5.6, 3]} rotation={[0.06, 0, 0]} scale={w ? 0.72 * L.fit : 0.46}>
+      <LettersIn word="show" ink="gold" {...(P ? P.letters : { x: -L.vw * 0.3, top: L.top, width: min(7.4, L.vw * 0.32), tall: 4.4 * L.trim })} />
+      <group name="art:show" position={P ? P.position : [-L.vw * 0.285, -2.62, 3.0]} rotation={[0.06, 0, 0]} scale={P ? P.scale : 0.72 * L.fit}>
         <group ref={all}>
           <Prop of={a} />
           <group ref={hh} position={[0, 0, 0.78]}><Prop of={h} /></group>

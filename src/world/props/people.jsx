@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { LettersIn, Letters, Prop, Room, Sheet, step, useModel, useSheet, useTick } from '../parts'
+import { LettersIn, Letters, Prop, Room, Sheet, sizeOf, step, useModel, useSheet, useTick } from '../parts'
 import { crew, photos } from '../../content'
 import { INK } from '../inks'
 import { paperMap, room, within } from '../../plan'
@@ -61,10 +61,12 @@ export function Crew({ L }) {
       for (let j = 0; j < 5; j++) spots.push([(j - 2.26) * L.vw * 0.177, row[2]])
       return { spots, size, title: [-L.vw * 0.23, head, min(L.vw * 0.42, 9.6), tall * 0.98] }
     }
-    const top = L.H * 0.5 + L.vh / 2 - 2.0, foot = -L.H * 0.5 - L.vh / 2 + 0.9
-    const first = top - 6.2, gy = (first - foot) / 6.05, size = min(L.vw * 0.43, gy / 1.42)
-    for (let i = 0; i < 11; i++) spots.push([(i % 2 ? 1 : -1) * L.vw * 0.232, first - size * 0.68 - floor(i / 2) * gy - (i % 2) * gy * 0.45])
-    return { spots, size, title: [0, top, L.vw * 0.72, 5.6] }
+    // phones: the title on the left beside the Register ticket, then two columns of portraits
+    const top = L.H * 0.5 + L.vh / 2 - L.px(20), foot = -L.H * 0.5 - L.vh / 2 + L.safe + L.px(26)
+    const { w, h } = sizeOf('crew_p'), span = L.vw * 0.58
+    const first = top - (span * h) / w - L.px(20), gy = (first - foot) / 6.05, size = min(L.vw * 0.43, gy / 1.42)
+    for (let i = 0; i < 11; i++) spots.push([(i % 2 ? 1 : -1) * min(L.vw * 0.232, size * 0.6), first - size * 0.68 - floor(i / 2) * gy - (i % 2) * gy * 0.45])
+    return { spots, size, title: [-L.vw / 2 + L.px(18) + span / 2, top, span, 99, 'crew_p'] }
   }, [L])
   useTick('crew', (t, s) => {
     cards.current.children.forEach((g, i) => {
@@ -75,7 +77,7 @@ export function Crew({ L }) {
   })
   return (
     <Room id="crew" L={L} look={{ a: 'paper', b: 'gold', pattern: 'rays', amount: 12, c: 'paper', centre: [0, H * 0.18] }}>
-      <LettersIn word="crew" ink="red" x={title[0]} top={title[1]} width={title[2]} tall={title[3]} />
+      <LettersIn word={title[4] || 'crew'} ink="red" x={title[0]} top={title[1]} width={title[2]} tall={title[3]} />
       <group ref={cards}>{spots.map((p, i) => <Portrait key={crew[i][2]} i={i} w={size} position={[p[0], p[1], 0.35]} />)}</group>
     </Room>
   )
@@ -119,6 +121,13 @@ function Snap({ n, i, w, ...rest }) {
 export function Flash({ L }) {
   const cam = useModel(instant), all = useRef(), snaps = useRef()
   const wide = L.wide, W = L.W * 2
+  // phones: title on the left beside the Register ticket, the camera tucked under its corner
+  const P = useMemo(() => {
+    if (wide) return null
+    const { w, h } = sizeOf('flash_p'), width = L.vw * 0.54, top = L.vh / 2 - L.px(20)
+    const tall = min((width * h) / w, L.vh * 0.31), size = L.vw * 0.31
+    return { word: 'flash_p', x: W / 2 - L.W * 0.5 - L.vw / 2 + L.px(18) + ((tall * w) / h) / 2, top, width, tall, size, cam: top - tall + size * 0.3 }
+  }, [L])
   const { spots, size } = useMemo(() => {
     const out = []
     if (wide) {
@@ -127,28 +136,32 @@ export function Flash({ L }) {
       return { spots: out, size: w }
     }
     // phone: four prints under the camera, eight on the second half
-    const w = L.vw * 0.46, a = W / 2 - L.W * 0.5, b = -W / 2 + L.W * 0.5
-    for (let i = 0; i < 4; i++) out.push([a + (i % 2 ? -1 : 1) * L.vw * 0.235, -L.vh * (i < 2 ? 0.2 : 0.39) + (i % 2 ? -0.5 : 0.1)])
-    for (let i = 0; i < 8; i++) out.push([b + (i % 2 ? -1 : 1) * L.vw * 0.235, L.vh * (0.31 - floor(i / 2) * 0.228) + (i % 2 ? -0.6 : 0.2)])
+    const a = W / 2 - L.W * 0.5, b = -W / 2 + L.W * 0.5, foot = -L.vh / 2 + L.safe + L.px(22)
+    const under = P.top - P.tall - L.px(10)
+    const w = min(L.vw * 0.45, (under - foot) / 2.2)
+    for (let i = 0; i < 4; i++) out.push([a + (i % 2 ? -1 : 1) * L.vw * 0.235, under - (under - foot) * (i < 2 ? 0.26 : 0.76) + (i % 2 ? -0.05 : 0.03) * w])
+    const head = L.vh / 2 - L.px(22), gy = (head - foot) / 4, v = min(L.vw * 0.45, gy / 1.06)
+    for (let i = 0; i < 8; i++) out.push([b + (i % 2 ? -1 : 1) * L.vw * 0.235, head - gy * (floor(i / 2) + 0.5) + (i % 2 ? -0.05 : 0.05) * v, v / w])
     return { spots: out, size: w }
   }, [L])
-  const cx = wide ? W / 2 - L.vw * 0.27 : W / 2 - L.W * 0.5
-  const cy = wide ? -3.0 : L.vh * 0.015
+  const cx = wide ? W / 2 - L.vw * 0.27 : W / 2 - L.W * 0.5 + L.vw * 0.3
+  const cy = wide ? -3.0 : P.cam
   useTick('flash', (t, s) => {
     all.current.rotation.set(0.12, -0.3 + t * 0.5, 0.06)
     snaps.current.children.forEach((g, i) => {
       // every print slides out of the camera and lands on the wall
-      const e = step(t * 1.25, 0.02 + i * 0.045, 0.2 + i * 0.045), [x, y] = spots[i]
+      const go = wide ? 0.02 + i * 0.045 : i < 4 ? 0.02 + i * 0.03 : 0.42 + i * 0.02 // phones: the last eight wait until the title has gone by
+      const e = step(t * 1.25, go, go + 0.18), [x, y, zoom = 1] = spots[i]
       g.position.set(cx + (x - cx) * e, cy - 1.2 + (y - cy + 1.2) * e, 0.4 + (i % 3) * 0.25 + sin(PI * e) * 3.2)
       g.rotation.set(0, sin(PI * e) * 0.7, LEAN[i] * e + (1 - e) * 0.8)
-      g.scale.setScalar(0.5 + 0.5 * e)
+      g.scale.setScalar((0.5 + 0.5 * e) * zoom)
     })
   })
   return (
     <Room id="flash" L={L} look={{ a: 'teal', b: 'teal' }}>
-      <LettersIn word="flash" ink="gold" x={wide ? W / 2 - L.vw * 0.29 : W / 2 - L.W * 0.5} top={wide ? L.top : L.vh / 2 - 1.8} width={wide ? min(6.4, L.vw * 0.33) : L.vw * 0.74} tall={wide ? 5.3 * L.trim : 6.4} />
+      <LettersIn word="flash" ink="gold" {...(P || { x: W / 2 - L.vw * 0.29, top: L.top, width: min(6.4, L.vw * 0.33), tall: 5.3 * L.trim })} />
       <group ref={snaps}>{photos.map((n, i) => <Snap key={n} n={n} i={i} w={size} />)}</group>
-      <group position={[cx, cy, 3.2]} scale={wide ? 0.72 : 0.56}><group ref={all}><Prop of={cam} /></group></group>
+      <group position={[cx, cy, 3.2]} scale={wide ? 0.72 : P.size / 6.4}><group ref={all}><Prop of={cam} /></group></group>
     </Room>
   )
 }
@@ -254,12 +267,12 @@ export function Ring({ L }) {
   })
   const w = L.wide, s = min(L.vw * 0.0145, 0.36)
   return (
-    <Room id="ring" L={L} look={{ a: 'red', b: 'maroon', pattern: 'rings', amount: 3, go: 0.2, centre: [L.vw * 0.17, -0.4], tallCentre: [0, -0.6] }}>
-      <LettersIn word="ring" ink="paper" x={w ? -L.vw * 0.262 : 0} top={w ? L.top : L.vh / 2 - 1.9} width={w ? min(8.6, L.vw * 0.42) : L.vw * 0.7} tall={w ? 5.8 * L.trim : 4.5} />
+    <Room id="ring" L={L} look={{ a: 'red', b: 'maroon', pattern: 'rings', amount: 3, go: 0.2, centre: [L.vw * 0.17, -0.4], tallCentre: [0, M.y] }}>
+      <LettersIn word="ring" ink="paper" {...(w ? { x: -L.vw * 0.262, top: L.top, width: min(8.6, L.vw * 0.42), tall: L.cap('ring', 5.8 * L.trim) } : { word: 'ring_p', x: 0, top: M.top, width: L.vw * 0.9, tall: M.title, stretch: M.stretch })} />
       <group ref={map} position={[M.x, M.y, 0.5]} rotation={[0, 0, w ? -0.028 : -0.015]}>
         <Prop of={sheet} />
         <Sheet sheet={print} w={iw} h={ih} position={[0, 0, face - 0.01]} />
-        <group ref={drop} position={[-M.w * 0.3, M.h / 2 - 0.3, 0.7]} rotation={[0.1, 0, 0.12]} scale={w ? 0.66 : 0.48}><Prop of={pin} /></group>
+        <group ref={drop} position={[-M.w * (w ? 0.3 : 0.41), M.h / 2 - 0.3, 0.7]} rotation={[0.1, 0, 0.12]} scale={w ? 0.66 : 0.48}><Prop of={pin} /></group>
       </group>
       {w && <group position={[L.vw * 0.396, 1.1, 1.4]} rotation={[0.42, 0, 0]} scale={s}>
         <group ref={all}>
@@ -281,6 +294,12 @@ export function Finale({ L }) {
     star(15.2, 11.2, 22, 'paper', 0.7)
   })
   const all = useRef(), runs = useRef(0), open = useRef(0)
+  // phones: the burst fills the space above the closing panel
+  const F = useMemo(() => {
+    if (L.wide && !L.short) return { s: L.vh * 0.092, y: L.vh * 0.42 }
+    const near = 4.4, over = L.panel('come'), free = L.vh - over
+    return { s: Math.min((L.vw * near) / 40, (free * near) / 25) * 0.95, y: (over / 2) * near * 0.945 }
+  }, [L])
   // runs every frame, near or far, so the burst always folds away when you leave
   useFrame(() => {
     const t = within(room.come, story.p)
@@ -290,14 +309,14 @@ export function Finale({ L }) {
     const m = all.current
     m.visible = runs.current++ < 3 || e > 0 // shown (tiny) at the start so it is ready later
     if (!m.visible) return
-    m.scale.setScalar(max(0.001, e * (1 + 0.12 * sin(e * PI))) * (L.wide ? L.vh * 0.092 : L.vw * 0.088))
+    m.scale.setScalar(max(0.001, e * (1 + 0.12 * sin(e * PI))) * F.s)
     m.rotation.z = (1 - e) * -0.7 + (story.calm ? 0 : sin(story.time * 0.7) * 0.012)
   })
   return (
     <>
-      <group ref={all} position={[0, L.wide ? L.vh * 0.42 : L.vh * 0.34, 9]}>
+      <group ref={all} position={[0, F.y, 9]}>
         <Prop of={burst} />
-        <Letters word="come" ink="blue" deep={0.6} position={[0, 0.2, 1]} scale={0.93} />
+        <Letters word={L.wide ? 'come' : 'come_p'} ink="blue" deep={0.6} position={[0, 0.2, 1]} scale={0.93} />
       </group>
     </>
   )
